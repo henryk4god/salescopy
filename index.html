@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Copy Generator</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Sales Copy Generator</h1>
+        <p>Your AI-powered copywriter for high-converting sales letters.</p>
+        
+        <form id="copyForm">
+            <div class="input-group">
+                <label for="painPoints">Avatar’s Pain Points <span class="required">*</span></label>
+                <textarea id="painPoints" name="PAIN_POINTS" rows="3" placeholder="e.g., Overwhelmed by daily tasks, worried about job security, can't lose weight." required></textarea>
+            </div>
+
+            <div class="input-row">
+                <div class="input-group">
+                    <label for="desperatelyWant">Desperately Wants</label>
+                    <input type="text" id="desperatelyWant" name="DESPERATELY_WANT" placeholder="e.g., Financial freedom, a reliable system, deep sleep.">
+                </div>
+                <div class="input-group">
+                    <label for="tiredOf">Tired Of</label>
+                    <input type="text" id="tiredOf" name="TIRED_OF" placeholder="e.g., Diet fads, manual spreadsheets, constant anxiety.">
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="input-group">
+                    <label for="triedBefore">Tried Before</label>
+                    <input type="text" id="triedBefore" name="TRIED_BEFORE" placeholder="e.g., Other courses, therapy, cheap tools.">
+                </div>
+                <div class="input-group">
+                    <label for="immediateDesire">Immediate Desire</label>
+                    <input type="text" id="immediateDesire" name="IMMEDIATE_DESIRE" placeholder="e.g., Quick win, instant relief, a proven blueprint.">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="format">Format Selected <span class="required">*</span></label>
+                <select id="format" name="FORMAT" required>
+                    <option value="" disabled selected>Select Format</option>
+                    <option value="Video Script">Video Script</option>
+                    <option value="Letter Format">Letter Format</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="generateButton">
+                Get Sales Copy
+            </button>
+        </form>
+
+        <div id="loading" class="loading-container hidden">
+            <div class="spinner"></div>
+            <p>Generating world-class copy...</p>
+        </div>
+
+        <div id="resultsContainer" class="results-card hidden">
+            <h2>✨ Your High-Converting Sales Copy</h2>
+            <div id="salesCopyOutput" class="output-content">
+                </div>
+            <button onclick="copyToClipboard()" class="copy-button">Copy to Clipboard</button>
+        </div>
+    </div>
+
+    <script>
+        // *** IMPORTANT: REPLACE WITH YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL ***
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4qYfoEHPsrWX-6KQs7VedlSfe0Zk4MDxesGjb7Zu8C1NPd82Gzu2h5uUdiTLrrZaujg/exec';
+        
+        const form = document.getElementById('copyForm');
+        const generateButton = document.getElementById('generateButton');
+        const loadingContainer = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const salesCopyOutput = document.getElementById('salesCopyOutput');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // 1. Show loading, hide previous results
+            resultsContainer.classList.add('hidden');
+            salesCopyOutput.innerHTML = '';
+            loadingContainer.classList.remove('hidden');
+            generateButton.disabled = true;
+
+            try {
+                // 2. Collect form data
+                const formData = new FormData(form);
+                const queryString = new URLSearchParams(formData).toString();
+
+                // 3. POST data to the Apps Script URL
+                // Apps Script is expecting a POST request with form-encoded data 
+                // to read from e.parameter, effectively bypassing CORS.
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: queryString, // Send as application/x-www-form-urlencoded
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // 4. Handle response
+                if (data.error) {
+                    salesCopyOutput.innerHTML = `<p class="error-message">Error: ${data.error}</p>`;
+                } else if (data.copy) {
+                    // Convert newlines to <br> for HTML display
+                    const formattedCopy = data.copy.replace(/\n/g, '<br>');
+                    salesCopyOutput.innerHTML = formattedCopy;
+                } else {
+                    salesCopyOutput.innerHTML = '<p class="error-message">Error: The AI did not return a valid response.</p>';
+                }
+                
+                resultsContainer.classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Fetch error:', error);
+                salesCopyOutput.innerHTML = `<p class="error-message">Connection Error: Could not reach the server or process the request. Check the console for details.</p>`;
+                resultsContainer.classList.remove('hidden');
+            } finally {
+                // 5. Hide loading, re-enable button
+                loadingContainer.classList.add('hidden');
+                generateButton.disabled = false;
+            }
+        });
+
+        function copyToClipboard() {
+            const copyText = salesCopyOutput.innerText;
+            navigator.clipboard.writeText(copyText)
+                .then(() => {
+                    alert('Sales Copy copied to clipboard!');
+                })
+                .catch(err => {
+                    console.error('Could not copy text: ', err);
+                    alert('Failed to copy text.');
+                });
+        }
+    </script>
+</body>
+</html>
